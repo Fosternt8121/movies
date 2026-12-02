@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Кино">
+<meta name="theme-color" content="#09090b">
+<title>Кино и Сериалы</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #09090b;
+    --bg-gradient: radial-gradient(circle at top left, #1c1c22, #09090b);
+    --card-bg: rgba(28, 28, 34, 0.7);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --text: #ffffff;
+    --text-muted: #8b8b93;
+    --accent: #3b82f6;
+    --accent-gradient: linear-gradient(135deg, #2563eb, #3b82f6);
+    --success: #4ade80;
+    --warning: #f59e0b;
+    --danger: #fca5a5;
+    --star: #fbbf24;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    background: var(--bg-gradient);
+    color: var(--text);
+    padding: max(env(safe-area-inset-top), 16px) 16px calc(max(env(safe-area-inset-bottom), 16px) + 20px);
+    user-select: none; -webkit-user-select: none; font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .animate-in { animation: fadeIn 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+
+  .header { margin-bottom: 20px; }
+  .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+
+  /* Табы */
+  .tabs { 
+    display: flex; gap: 4px; margin-bottom: 20px; 
+    background: rgba(28, 28, 34, 0.6); padding: 4px; 
+    border-radius: 16px; border: 1px solid var(--card-border);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .tab { 
+    flex: 1; padding: 10px 4px; border-radius: 12px; border: none; 
+    background: transparent; color: var(--text-muted); 
+    font-size: 13px; font-weight: 600; cursor: pointer; 
+    transition: all 0.3s ease;
+  }
+  .tab.active { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.3s ease; }
+
+  /* Карточки */
+  .glass-card { 
+    background: var(--card-bg); border-radius: var(--radius-lg); 
+    padding: 16px; margin-bottom: 16px; border: 1px solid var(--card-border);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  }
+  
+  /* Ввод */
+  .input-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .input-group input, .input-group select {
+    padding: 14px; font-size: 15px; border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border);
+    color: #fff; outline: none; width: 100%;
+  }
+  .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
+  .input-group select option { background: #1c1c22; }
+  
+  .add-btn {
+    width: 100%; padding: 16px; border-radius: var(--radius-md); border: none;
+    background: var(--accent-gradient); color: #fff; font-weight: 700; font-size: 16px;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+    transition: transform 0.2s;
+  }
+  .add-btn:active { transform: scale(0.97); }
+
+  /* Список фильмов */
+  .movie-list { display: flex; flex-direction: column; gap: 12px; }
+  
+  .movie-card {
+    background: var(--card-bg); border-radius: var(--radius-md); 
+    padding: 16px; border: 1px solid var(--card-border);
+    display: flex; flex-direction: column; gap: 10px;
+    position: relative; overflow: hidden;
+    transition: all 0.2s ease;
+  }
+  .movie-card:active { transform: scale(0.98); }
+  
+  .movie-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .movie-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .movie-meta { font-size: 12px; color: var(--text-muted); }
+  
+  /* Статусы */
+  .status-badge {
+    padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap;
+  }
+  .status-want { background: rgba(59, 130, 246, 0.2); color: var(--accent); }
+  .status-watching { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+  .status-watched { background: rgba(74, 222, 128, 0.2); color: var(--success); }
+
+  /* Звёзды */
+  .stars-container { display: flex; gap: 4px; align-items: center; margin-top: 4px; }
+  .star { font-size: 20px; cursor: pointer; color: #444; transition: color 0.2s, transform 0.1s; }
+  .star.active { color: var(--star); }
+  .star:active { transform: scale(1.2); }
+
+  .movie-note { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-style: italic; line-height: 1.4; }
+
+  /* Действия */
+  .movie-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .action-btn {
+    flex: 1; padding: 10px; border-radius: 10px; border: none;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    background: rgba(255, 255, 255, 0.05); color: var(--text);
+    transition: background 0.2s;
+  }
+  .action-btn:active { background: rgba(255, 255, 255, 0.15); }
+  .action-btn.delete { color: var(--danger); background: rgba(252, 165, 165, 0.1); }
+  .action-btn.delete:active { background: rgba(252, 165, 165, 0.2); }
+
+  /* Пустое состояние */
+  .empty-state { text-align: center; color: var(--text-muted); padding: 40px 0; font-size: 14px; }
+
+  /* Модалка */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    display: none; align-items: flex-end; z-index: 200;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  .modal-bg.show { display: flex; opacity: 1; }
+  .modal {
+    background: #151519; width: 100%; border-radius: 24px 24px 0 0;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    max-height: 85vh; overflow-y: auto; animation: slideUp 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+    border-top: 1px solid var(--card-border);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-header h2 { font-size: 20px; font-weight: 700; }
+  .close-btn { background: rgba(255,255,255,0.1); border: none; color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+
+<div class="header animate-in">
+  <h1>🎬 Кино</h1>
+  <p class="subtitle">Фильмы и сериалы</p>
+</div>
+
+<div class="tabs animate-in">
+  <button class="tab active" onclick="switchTab('want', this)">Хочу</button>
+  <button class="tab" onclick="switchTab('watching', this)">Смотрю</button>
+  <button class="tab" onclick="switchTab('watched', this)">Просмотрено</button>
+</div>
+
+<!-- ХОЧУ ПОСМОТРЕТЬ -->
+<div id="section-want" class="section active">
+  <div class="glass-card">
+    <div class="input-group">
+      <input type="text" id="movieTitle" placeholder="Название фильма или сериала">
+      <select id="movieGenre">
+        <option value="Боевик">Боевик</option>
+        <option value="Комедия">Комедия</option>
+        <option value="Драма">Драма</option>
+        <option value="Фантастика">Фантастика</option>
+        <option value="Ужасы">Ужасы</option>
+        <option value="Триллер">Триллер</option>
+        <option value="Сериал">Сериал</option>
+      </select>
+    </div>
+    <button class="add-btn" onclick="addMovie()">Добавить в список</button>
+  </div>
+  <div id="list-want" class="movie-list"></div>
+</div>
+
+<!-- СМОТРЮ -->
+<div id="section-watching" class="section">
+  <div id="list-watching" class="movie-list"></div>
+</div>
+
+<!-- ПРОСМОТРЕНО -->
+<div id="section-watched" class="section">
+  <div id="list-watched" class="movie-list"></div>
+</div>
+
+<script>
+// ============ ЛОГИКА ============
+let movies = JSON.parse(localStorage.getItem('movies_data')) || [];
+
+function saveMovies() {
+  localStorage.setItem('movies_data', JSON.stringify(movies));
+  renderAllLists();
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  
+  document.getElementById('section-' + tab).classList.add('active');
+  el.classList.add('active');
+  
+  if(navigator.vibrate) navigator.vibrate(5);
+}
+
+function addMovie() {
+  const title = document.getElementById('movieTitle').value.trim();
+  const genre = document.getElementById('movieGenre').value;
+  
+  if (!title) return;
+  
+  movies.push({
+    id: Date.now(),
+    title,
+    genre,
+    status: 'want', // want, watching, watched
+    rating: 0,
+    note: ''
+  });
+  
+  document.getElementById('movieTitle').value = '';
+  saveMovies();
+  if(navigator.vibrate) navigator.vibrate(10);
+}
+
+function changeStatus(id, newStatus) {
+  const movie = movies.find(m => m.id === id);
+  if (!movie) return;
+  
+  movie.status = newStatus;
+  saveMovies();
+  if(navigator.vibrate) navigator.vibrate(10);
+}
+
+function setRating(id, rating) {
+  const movie = movies.find(m => m.id === id);
+  if (!movie) return;
+  
+  movie.rating = rating;
+  saveMovies();
+  if(navigator.vibrate) navigator.vibrate(5);
+}
+
+function deleteMovie(id) {
+  if (!confirm('Удалить этот фильм?')) return;
+  movies = movies.filter(m => m.id !== id);
+  saveMovies();
+  if(navigator.vibrate) navigator.vibrate([10, 30, 10]);
+}
+
+function editNote(id) {
+  const movie = movies.find(m => m.id === id);
+  if (!movie) return;
+  
+  const note = prompt('Заметка о фильме:', movie.note);
+  if (note !== null) {
+    movie.note = note;
+    saveMovies();
+  }
+}
+
+function renderAllLists() {
+  renderList('want', 'list-want');
+  renderList('watching', 'list-watching');
+  renderList('watched', 'list-watched');
+}
+
+function renderList(status, containerId) {
+  const container = document.getElementById(containerId);
+  const filtered = movies.filter(m => m.status === status);
+  
+  container.innerHTML = '';
+  
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty-state">Здесь пока пусто</div>';
+    return;
+  }
+  
+  filtered.forEach((movie, index) => {
+    const div = document.createElement('div');
+    div.className = 'movie-card animate-in';
+    div.style.animationDelay = (index * 0.05) + 's';
+    
+    let statusBadge = '';
+    if (movie.status === 'want') statusBadge = '<span class="status-badge status-want">Хочу</span>';
+    else if (movie.status === 'watching') statusBadge = '<span class="status-badge status-watching">Смотрю</span>';
+    else if (movie.status === 'watched') statusBadge = '<span class="status-badge status-watched">Просмотрено</span>';
+    
+    let starsHtml = '';
+    if (movie.status === 'watched') {
+      starsHtml = '<div class="stars-container">';
+      for (let i = 1; i <= 5; i++) {
+        starsHtml += `<span class="star ${i <= movie.rating ? 'active' : ''}" onclick="setRating(${movie.id}, ${i})">★</span>`;
+      }
+      starsHtml += '</div>';
+    }
+    
+    let actionsHtml = '';
+    if (movie.status === 'want') {
+      actionsHtml = `<button class="action-btn" onclick="changeStatus(${movie.id}, 'watching')">Начать смотреть</button>`;
+    } else if (movie.status === 'watching') {
+      actionsHtml = `<button class="action-btn" onclick="changeStatus(${movie.id}, 'watched')">Завершить</button>`;
+    } else {
+      actionsHtml = `<button class="action-btn" onclick="editNote(${movie.id})">Заметка</button>`;
+    }
+    
+    div.innerHTML = `
+      <div class="movie-header">
+        <div>
+          <div class="movie-title">${movie.title}</div>
+          <div class="movie-meta">${movie.genre}</div>
+        </div>
+        ${statusBadge}
+      </div>
+      ${starsHtml}
+      ${movie.note ? `<div class="movie-note">"${movie.note}"</div>` : ''}
+      <div class="movie-actions">
+        ${actionsHtml}
+        <button class="action-btn delete" onclick="deleteMovie(${movie.id})">Удалить</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// Инициализация
+renderAllLists();
+</script>
+</body>
+</html>
