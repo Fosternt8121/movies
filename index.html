@@ -86,10 +86,35 @@
   .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
   .input-group select option { background: #1c1c22; }
   
-  /* Поля сериала */
-  .serial-fields { display: none; gap: 8px; margin-bottom: 12px; }
+  /* ПОЛЯ СЕРИАЛА (Улучшенные) */
+  .serial-fields { display: none; gap: 12px; margin-bottom: 16px; margin-top: 4px; }
   .serial-fields.show { display: flex; }
-  .serial-fields input { flex: 1; }
+  
+  .counter-wrap { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .counter-label { font-size: 12px; color: var(--text-muted); font-weight: 600; padding-left: 4px; }
+  
+  .counter-input-group { 
+    display: flex; align-items: center; background: rgba(255, 255, 255, 0.05); 
+    border: 1px solid var(--card-border); border-radius: var(--radius-md); 
+    padding: 4px; height: 54px;
+  }
+  
+  .counter-btn { 
+    width: 44px; height: 44px; border-radius: 10px; border: none; 
+    background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 22px; 
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .counter-btn:active { background: rgba(255, 255, 255, 0.2); }
+  
+  .counter-input { 
+    flex: 1; text-align: center; background: transparent; border: none; 
+    color: #fff; font-size: 20px; font-weight: 700; width: 100%;
+    outline: none; -moz-appearance: textfield;
+  }
+  /* Убираем стрелочки у number input */
+  .counter-input::-webkit-outer-spin-button,
+  .counter-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
   .add-btn {
     width: 100%; padding: 16px; border-radius: var(--radius-md); border: none;
@@ -117,11 +142,11 @@
   
   .progress-info {
     background: rgba(255, 255, 255, 0.05); border-radius: 10px; 
-    padding: 10px 12px; font-size: 14px; font-weight: 600;
+    padding: 12px 16px; font-size: 15px; font-weight: 600;
     display: flex; justify-content: space-between; align-items: center;
     margin-top: 4px;
   }
-  .progress-info span { color: var(--accent); }
+  .progress-info span { color: var(--accent); font-size: 18px; }
 
   /* Статусы */
   .status-badge {
@@ -206,9 +231,25 @@
       </select>
     </div>
     
+    <!-- НОВЫЕ УДОБНЫЕ ПОЛЯ ДЛЯ СЕРИАЛА -->
     <div class="serial-fields" id="serialFields">
-      <input type="number" id="movieSeason" placeholder="Сезон" min="1" value="1">
-      <input type="number" id="movieEpisode" placeholder="Серия" min="1" value="1">
+      <div class="counter-wrap">
+        <div class="counter-label">Сезон</div>
+        <div class="counter-input-group">
+          <button class="counter-btn" onclick="updateCount('movieSeason', -1)">−</button>
+          <input type="number" id="movieSeason" class="counter-input" value="1" min="1">
+          <button class="counter-btn" onclick="updateCount('movieSeason', 1)">+</button>
+        </div>
+      </div>
+      
+      <div class="counter-wrap">
+        <div class="counter-label">Серия</div>
+        <div class="counter-input-group">
+          <button class="counter-btn" onclick="updateCount('movieEpisode', -1)">−</button>
+          <input type="number" id="movieEpisode" class="counter-input" value="1" min="1">
+          <button class="counter-btn" onclick="updateCount('movieEpisode', 1)">+</button>
+        </div>
+      </div>
     </div>
     
     <button class="add-btn" onclick="addMovie()">Добавить в список</button>
@@ -253,6 +294,16 @@ function toggleTypeFields() {
   } else {
     fields.classList.remove('show');
   }
+}
+
+// Вспомогательная функция для кнопок +/-
+function updateCount(inputId, delta) {
+  const input = document.getElementById(inputId);
+  let val = parseInt(input.value) || 1;
+  val += delta;
+  if (val < 1) val = 1;
+  input.value = val;
+  if(navigator.vibrate) navigator.vibrate(5);
 }
 
 function addMovie() {
@@ -320,20 +371,15 @@ function editNote(id) {
   }
 }
 
-// Увеличить серию на 1
 function nextEpisode(id) {
   const movie = movies.find(m => m.id === id);
   if (!movie) return;
   
   movie.episode += 1;
-  
-  // Если серия стала 10 (или больше), переходим на новый сезон (для удобства, так как мы не знаем точное число серий)
-  // Но лучше просто увеличивать. Оставим простую логику: +1 серия.
   saveMovies();
   if(navigator.vibrate) navigator.vibrate(10);
 }
 
-// Редактирование сезона/серии вручную
 function editProgress(id) {
   const movie = movies.find(m => m.id === id);
   if (!movie) return;
@@ -390,7 +436,7 @@ function renderList(status, containerId) {
       progressHtml = `
         <div class="progress-info">
           <div>Сезон <span>${movie.season}</span> · Серия <span>${movie.episode}</span></div>
-          <button class="action-btn primary" style="flex:0; padding:6px 12px; font-size:12px;" onclick="editProgress(${movie.id})">Изменить</button>
+          <button class="action-btn primary" style="flex:0; padding:6px 12px; font-size:12px; margin:0;" onclick="editProgress(${movie.id})">Изменить</button>
         </div>
       `;
     }
