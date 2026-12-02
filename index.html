@@ -86,6 +86,11 @@
   .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
   .input-group select option { background: #1c1c22; }
   
+  /* Поля сериала */
+  .serial-fields { display: none; gap: 8px; margin-bottom: 12px; }
+  .serial-fields.show { display: flex; }
+  .serial-fields input { flex: 1; }
+
   .add-btn {
     width: 100%; padding: 16px; border-radius: var(--radius-md); border: none;
     background: var(--accent-gradient); color: #fff; font-weight: 700; font-size: 16px;
@@ -110,6 +115,14 @@
   .movie-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
   .movie-meta { font-size: 12px; color: var(--text-muted); }
   
+  .progress-info {
+    background: rgba(255, 255, 255, 0.05); border-radius: 10px; 
+    padding: 10px 12px; font-size: 14px; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 4px;
+  }
+  .progress-info span { color: var(--accent); }
+
   /* Статусы */
   .status-badge {
     padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
@@ -128,16 +141,16 @@
   .movie-note { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-style: italic; line-height: 1.4; }
 
   /* Действия */
-  .movie-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .movie-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
   .action-btn {
     flex: 1; padding: 10px; border-radius: 10px; border: none;
     font-size: 13px; font-weight: 600; cursor: pointer;
     background: rgba(255, 255, 255, 0.05); color: var(--text);
-    transition: background 0.2s;
+    transition: background 0.2s; white-space: nowrap;
   }
   .action-btn:active { background: rgba(255, 255, 255, 0.15); }
-  .action-btn.delete { color: var(--danger); background: rgba(252, 165, 165, 0.1); }
-  .action-btn.delete:active { background: rgba(252, 165, 165, 0.2); }
+  .action-btn.primary { background: rgba(59, 130, 246, 0.2); color: var(--accent); }
+  .action-btn.delete { color: var(--danger); background: rgba(252, 165, 165, 0.1); flex: 0 0 auto; padding: 10px 14px; }
 
   /* Пустое состояние */
   .empty-state { text-align: center; color: var(--text-muted); padding: 40px 0; font-size: 14px; }
@@ -179,6 +192,10 @@
   <div class="glass-card">
     <div class="input-group">
       <input type="text" id="movieTitle" placeholder="Название фильма или сериала">
+      <select id="movieType" onchange="toggleTypeFields()">
+        <option value="movie">Фильм</option>
+        <option value="series">Сериал</option>
+      </select>
       <select id="movieGenre">
         <option value="Боевик">Боевик</option>
         <option value="Комедия">Комедия</option>
@@ -186,9 +203,14 @@
         <option value="Фантастика">Фантастика</option>
         <option value="Ужасы">Ужасы</option>
         <option value="Триллер">Триллер</option>
-        <option value="Сериал">Сериал</option>
       </select>
     </div>
+    
+    <div class="serial-fields" id="serialFields">
+      <input type="number" id="movieSeason" placeholder="Сезон" min="1" value="1">
+      <input type="number" id="movieEpisode" placeholder="Серия" min="1" value="1">
+    </div>
+    
     <button class="add-btn" onclick="addMovie()">Добавить в список</button>
   </div>
   <div id="list-want" class="movie-list"></div>
@@ -223,22 +245,41 @@ function switchTab(tab, el) {
   if(navigator.vibrate) navigator.vibrate(5);
 }
 
+function toggleTypeFields() {
+  const type = document.getElementById('movieType').value;
+  const fields = document.getElementById('serialFields');
+  if (type === 'series') {
+    fields.classList.add('show');
+  } else {
+    fields.classList.remove('show');
+  }
+}
+
 function addMovie() {
   const title = document.getElementById('movieTitle').value.trim();
+  const type = document.getElementById('movieType').value;
   const genre = document.getElementById('movieGenre').value;
   
   if (!title) return;
   
-  movies.push({
+  const newMovie = {
     id: Date.now(),
     title,
+    type,
     genre,
-    status: 'want', // want, watching, watched
+    status: 'want',
     rating: 0,
-    note: ''
-  });
+    note: '',
+    season: type === 'series' ? parseInt(document.getElementById('movieSeason').value) || 1 : 0,
+    episode: type === 'series' ? parseInt(document.getElementById('movieEpisode').value) || 1 : 0
+  };
+  
+  movies.push(newMovie);
   
   document.getElementById('movieTitle').value = '';
+  document.getElementById('movieSeason').value = '1';
+  document.getElementById('movieEpisode').value = '1';
+  
   saveMovies();
   if(navigator.vibrate) navigator.vibrate(10);
 }
@@ -262,7 +303,7 @@ function setRating(id, rating) {
 }
 
 function deleteMovie(id) {
-  if (!confirm('Удалить этот фильм?')) return;
+  if (!confirm('Удалить этот фильм/сериал?')) return;
   movies = movies.filter(m => m.id !== id);
   saveMovies();
   if(navigator.vibrate) navigator.vibrate([10, 30, 10]);
@@ -277,6 +318,34 @@ function editNote(id) {
     movie.note = note;
     saveMovies();
   }
+}
+
+// Увеличить серию на 1
+function nextEpisode(id) {
+  const movie = movies.find(m => m.id === id);
+  if (!movie) return;
+  
+  movie.episode += 1;
+  
+  // Если серия стала 10 (или больше), переходим на новый сезон (для удобства, так как мы не знаем точное число серий)
+  // Но лучше просто увеличивать. Оставим простую логику: +1 серия.
+  saveMovies();
+  if(navigator.vibrate) navigator.vibrate(10);
+}
+
+// Редактирование сезона/серии вручную
+function editProgress(id) {
+  const movie = movies.find(m => m.id === id);
+  if (!movie) return;
+  
+  const s = prompt('Сезон:', movie.season);
+  if (s === null) return;
+  const e = prompt('Серия:', movie.episode);
+  if (e === null) return;
+  
+  movie.season = parseInt(s) || 1;
+  movie.episode = parseInt(e) || 1;
+  saveMovies();
 }
 
 function renderAllLists() {
@@ -315,11 +384,29 @@ function renderList(status, containerId) {
       starsHtml += '</div>';
     }
     
+    // Прогресс для сериала
+    let progressHtml = '';
+    if (movie.type === 'series' && movie.status !== 'want') {
+      progressHtml = `
+        <div class="progress-info">
+          <div>Сезон <span>${movie.season}</span> · Серия <span>${movie.episode}</span></div>
+          <button class="action-btn primary" style="flex:0; padding:6px 12px; font-size:12px;" onclick="editProgress(${movie.id})">Изменить</button>
+        </div>
+      `;
+    }
+    
     let actionsHtml = '';
     if (movie.status === 'want') {
-      actionsHtml = `<button class="action-btn" onclick="changeStatus(${movie.id}, 'watching')">Начать смотреть</button>`;
+      actionsHtml = `<button class="action-btn primary" onclick="changeStatus(${movie.id}, 'watching')">Начать смотреть</button>`;
     } else if (movie.status === 'watching') {
-      actionsHtml = `<button class="action-btn" onclick="changeStatus(${movie.id}, 'watched')">Завершить</button>`;
+      if (movie.type === 'series') {
+        actionsHtml = `
+          <button class="action-btn primary" onclick="nextEpisode(${movie.id})">+1 Серия</button>
+          <button class="action-btn" onclick="changeStatus(${movie.id}, 'watched')">Завершить</button>
+        `;
+      } else {
+        actionsHtml = `<button class="action-btn primary" onclick="changeStatus(${movie.id}, 'watched')">Завершить</button>`;
+      }
     } else {
       actionsHtml = `<button class="action-btn" onclick="editNote(${movie.id})">Заметка</button>`;
     }
@@ -327,11 +414,12 @@ function renderList(status, containerId) {
     div.innerHTML = `
       <div class="movie-header">
         <div>
-          <div class="movie-title">${movie.title}</div>
+          <div class="movie-title">${movie.title} ${movie.type === 'series' ? '📺' : '🎬'}</div>
           <div class="movie-meta">${movie.genre}</div>
         </div>
         ${statusBadge}
       </div>
+      ${progressHtml}
       ${starsHtml}
       ${movie.note ? `<div class="movie-note">"${movie.note}"</div>` : ''}
       <div class="movie-actions">
